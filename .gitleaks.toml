@@ -1,0 +1,12 @@
+title = "cloud-security-platform gitleaks config"
+
+# Keep ALL of Gitleaks' built-in rules. Without this, this file would replace them.
+[extend]
+useDefault = true
+
+# Things we know are safe. Keep this list as small and specific as possible.
+[allowlist]
+description = "AWS Secrets Manager path references (e.g. csp/lab/orders/db-password). These are locations, not secret values."
+regexes = [
+  '''csp/lab/[a-zA-Z0-9/_-]+''',
+]
