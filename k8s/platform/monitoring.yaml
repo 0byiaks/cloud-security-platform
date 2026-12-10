@@ -1,0 +1,24 @@
+prometheus:
+  prometheusSpec:
+    retention: 3d
+    retentionSize: 5GB
+    serviceMonitorSelectorNilUsesHelmValues: false
+    resources:
+      requests:
+        cpu: 200m
+        memory: 512Mi
+
+grafana:
+  admin:
+    existingSecret: grafana-admin
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeEtcd:
+  enabled: false

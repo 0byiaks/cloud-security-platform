@@ -1,0 +1,14 @@
+reloader:
+  autoReloadAll: true
+
+  deployment:
+    resources:
+      requests:
+        cpu: 25m
+        memory: 64Mi
+
+  service:
+    port: 9090
+
+  serviceMonitor:
+    enabled: true

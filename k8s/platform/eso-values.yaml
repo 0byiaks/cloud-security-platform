@@ -1,0 +1,13 @@
+installCRDs: true
+
+serviceAccount:
+  create: true
+  name: external-secrets
+
+metrics:
+  service:
+    enabled: true
+
+serviceMonitor:
+  enabled: true
+  renderMode: failIfMissing

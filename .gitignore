@@ -1,0 +1,20 @@
+# Terraform
+.terraform/
+.terraform.lock.hcl
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.plan.json
+crash.log
+
+# Python
+__pycache__/
+*.pyc
+
+# Build artifacts
+*.zip
+
+# Accidental nested clone
+cloud-security-platform/
+
+.DS_Store

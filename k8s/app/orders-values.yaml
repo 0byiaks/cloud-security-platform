@@ -1,0 +1,16 @@
+replicaCount: 2
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+
+extraEnvs:
+  - name: DB_PASSWORD
+    valueFrom:
+      secretKeyRef:
+        name: orders-db
+        key: DB_PASSWORD
+
+serviceMonitor:
+  enabled: true
