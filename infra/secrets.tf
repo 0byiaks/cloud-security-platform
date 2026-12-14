@@ -8,23 +8,49 @@ resource "random_password" "payments_db" {
   special = false
 }
 
-resource "aws_secretsmanager_secret" "orders_db" {
-  name        = "csp/lab/orders/db-password"
-  description = "Database password for the orders service."
+locals {
+  app_secrets = {
+    orders = {
+      name        = "csp/lab/orders/db-password"
+      description = "Database password for the orders service."
+    }
+    payments = {
+      name        = "csp/lab/payments/db-password"
+      description = "Database password for the payments service."
+    }
+  }
+}
+
+resource "aws_secretsmanager_secret" "app_db" {
+  for_each = local.app_secrets
+
+  name        = each.value.name
+  description = each.value.description
+
+  tags = {
+    RotateOnLeak = "true"
+  }
+}
+
+# Keep existing secrets in state when moving to for_each, instead of
+# destroying and recreating them.
+moved {
+  from = aws_secretsmanager_secret.orders_db
+  to   = aws_secretsmanager_secret.app_db["orders"]
+}
+
+moved {
+  from = aws_secretsmanager_secret.payments_db
+  to   = aws_secretsmanager_secret.app_db["payments"]
 }
 
 resource "aws_secretsmanager_secret_version" "orders_db" {
-  secret_id     = aws_secretsmanager_secret.orders_db.id
+  secret_id     = aws_secretsmanager_secret.app_db["orders"].id
   secret_string = random_password.orders_db.result
 }
 
-resource "aws_secretsmanager_secret" "payments_db" {
-  name        = "csp/lab/payments/db-password"
-  description = "Database password for the payments service."
-}
-
 resource "aws_secretsmanager_secret_version" "payments_db" {
-  secret_id     = aws_secretsmanager_secret.payments_db.id
+  secret_id     = aws_secretsmanager_secret.app_db["payments"].id
   secret_string = random_password.payments_db.result
 }
 
@@ -54,10 +80,7 @@ data "aws_iam_policy_document" "external_secrets_read_secrets" {
       "secretsmanager:GetSecretValue",
     ]
 
-    resources = [
-      aws_secretsmanager_secret.orders_db.arn,
-      aws_secretsmanager_secret.payments_db.arn,
-    ]
+    resources = [for s in aws_secretsmanager_secret.app_db : s.arn]
   }
 }
 

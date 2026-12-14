@@ -56,7 +56,7 @@ helm upgrade --install kps prometheus-community/kube-prometheus-stack \
   -n monitoring -f k8s/platform/monitoring.yaml --wait --timeout 10m
 
 echo "==> 5a+. Grafana dashboards (loaded by the Grafana sidecar from labelled ConfigMaps)"
-for f in k8s/platform/dashboards/*.json; do
+for f in k8s/dashboards/*.json; do
   name="dashboard-$(basename "$f" .json)"
   kubectl create configmap "$name" -n monitoring --from-file="$f" \
     --dry-run=client -o yaml | kubectl apply -f -

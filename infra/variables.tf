@@ -67,3 +67,13 @@ variable "max_size" {
   description = "Maximum number of nodes in the EKS managed node group."
   type        = number
 }
+
+variable "github_repo" {
+  description = "GitHub repository (owner/name) allowed to assume the GitHub Actions rotate role."
+  type        = string
+}
+
+variable "github_branch" {
+  description = "Branch whose workflows are allowed to assume the GitHub Actions rotate role."
+  type        = string
+}

@@ -39,11 +39,11 @@ resource "aws_lambda_permission" "rotation" {
   for_each = {
     orders = {
       statement_id = "AllowSecretsManagerOrdersRotation"
-      source_arn   = aws_secretsmanager_secret.orders_db.arn
+      source_arn   = aws_secretsmanager_secret.app_db["orders"].arn
     }
     payments = {
       statement_id = "AllowSecretsManagerPaymentsRotation"
-      source_arn   = aws_secretsmanager_secret.payments_db.arn
+      source_arn   = aws_secretsmanager_secret.app_db["payments"].arn
     }
   }
 
@@ -63,10 +63,7 @@ data "aws_iam_policy_document" "rotator_policy" {
       "secretsmanager:PutSecretValue",
       "secretsmanager:DescribeSecret",
     ]
-    resources = [
-      aws_secretsmanager_secret.orders_db.arn,
-      aws_secretsmanager_secret.payments_db.arn,
-    ]
+    resources = [for s in aws_secretsmanager_secret.app_db : s.arn]
   }
 
   statement {
@@ -83,10 +80,7 @@ resource "aws_iam_role_policy" "rotator_policy" {
 }
 
 resource "aws_secretsmanager_secret_rotation" "rotation" {
-  for_each = {
-    orders   = aws_secretsmanager_secret.orders_db.id
-    payments = aws_secretsmanager_secret.payments_db.id
-  }
+  for_each = { for k, s in aws_secretsmanager_secret.app_db : k => s.id }
 
   secret_id           = each.value
   rotation_lambda_arn = aws_lambda_function.rotator.arn

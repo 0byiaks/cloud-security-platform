@@ -34,9 +34,13 @@ output "external_secrets_role_arn" {
 }
 output "orders_db_secret_arn" {
   description = "ARN of the AWS Secrets Manager secret for the orders database."
-  value       = aws_secretsmanager_secret.orders_db.arn
+  value       = aws_secretsmanager_secret.app_db["orders"].arn
 }
 output "payments_db_secret_arn" {
   description = "ARN of the AWS Secrets Manager secret for the payments database."
-  value       = aws_secretsmanager_secret.payments_db.arn
+  value       = aws_secretsmanager_secret.app_db["payments"].arn
+}
+output "gha_rotate_role_arn" {
+  description = "IAM role ARN assumed by GitHub Actions to rotate secrets."
+  value       = aws_iam_role.gha_rotate.arn
 }

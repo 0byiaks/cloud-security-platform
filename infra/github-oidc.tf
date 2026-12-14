@@ -1,0 +1,87 @@
+# The GitHub Actions OIDC identity provider was created manually in IAM,
+# so it is looked up here rather than managed by Terraform.
+data "aws_iam_openid_connect_provider" "github" {
+  url = "https://token.actions.githubusercontent.com"
+}
+
+data "aws_iam_policy_document" "gha_rotate_trust" {
+  statement {
+    actions = ["sts:AssumeRoleWithWebIdentity"]
+
+    principals {
+      type        = "Federated"
+      identifiers = [data.aws_iam_openid_connect_provider.github.arn]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "token.actions.githubusercontent.com:aud"
+      values   = ["sts.amazonaws.com"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "token.actions.githubusercontent.com:sub"
+      values   = ["repo:${var.github_repo}:ref:refs/heads/${var.github_branch}"]
+    }
+  }
+}
+
+resource "aws_iam_role" "gha_rotate" {
+  name                 = "${local.name_prefix}-gha-rotate-role"
+  description          = "Assumed by GitHub Actions to trigger secret rotation. Cannot read secret values."
+  assume_role_policy   = data.aws_iam_policy_document.gha_rotate_trust.json
+  max_session_duration = 3600
+}
+
+data "aws_iam_policy_document" "gha_rotate" {
+  # ListSecrets returns metadata only (names, tags, rotation info), never
+  # values. It does not support resource-level permissions, so it needs "*".
+  statement {
+    sid       = "ListSecrets"
+    actions   = ["secretsmanager:ListSecrets"]
+    resources = ["*"]
+  }
+
+  # Any secret under csp/lab/ in this account and region, but only if it
+  # is tagged RotateOnLeak = "true".
+  statement {
+    sid     = "RotateAppSecrets"
+    actions = ["secretsmanager:RotateSecret"]
+    resources = [
+      "arn:aws:secretsmanager:${var.region}:${data.aws_caller_identity.current.account_id}:secret:${var.project}/${var.environment}/*",
+    ]
+
+    condition {
+      test     = "StringEquals"
+      variable = "secretsmanager:ResourceTag/RotateOnLeak"
+      values   = ["true"]
+    }
+  }
+
+  # RotateSecret calls the rotation Lambda using the caller's credentials,
+  # so the caller also needs InvokeFunction, scoped to the rotator only.
+  statement {
+    sid       = "InvokeRotatorLambda"
+    actions   = ["lambda:InvokeFunction"]
+    resources = [aws_lambda_function.rotator.arn]
+  }
+
+  # Explicit deny so this role can never read secret values, even if a
+  # broader policy is attached to it later.
+  statement {
+    sid    = "NeverReadSecretValues"
+    effect = "Deny"
+    actions = [
+      "secretsmanager:GetSecretValue",
+      "secretsmanager:BatchGetSecretValue",
+    ]
+    resources = ["*"]
+  }
+}
+
+resource "aws_iam_role_policy" "gha_rotate" {
+  name   = "${local.name_prefix}-gha-rotate-only"
+  role   = aws_iam_role.gha_rotate.id
+  policy = data.aws_iam_policy_document.gha_rotate.json
+}

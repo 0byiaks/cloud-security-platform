@@ -23,10 +23,13 @@ name_prefix        = "csp-lab-eks"
 kubernetes_version = "1.37"
 
 cluster_endpoint_public_access_cidrs = [
-  "84.68.111.149/32",
+  "84.71.70.154/32",
 ]
 
 instance_type = "t3.medium"
 min_size      = 1
 desired_size  = 2
 max_size      = 3
+
+github_repo   = "0byiaks/cloud-security-platform"
+github_branch = "main"
