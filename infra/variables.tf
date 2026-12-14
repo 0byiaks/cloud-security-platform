@@ -69,7 +69,7 @@ variable "max_size" {
 }
 
 variable "github_repo" {
-  description = "GitHub repository (owner/name) allowed to assume the GitHub Actions rotate role."
+  description = "GitHub repository allowed to assume the GitHub Actions rotate role, in the immutable OIDC subject form owner@ownerId/name@repoId."
   type        = string
 }
 

@@ -31,5 +31,5 @@ min_size      = 1
 desired_size  = 2
 max_size      = 3
 
-github_repo   = "0byiaks/cloud-security-platform"
+github_repo   = "0byiaks@110993470/cloud-security-platform@1483756295"
 github_branch = "main"
