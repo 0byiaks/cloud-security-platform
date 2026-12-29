@@ -10,6 +10,7 @@ WORKDIR /home/app
 
 COPY --from=podinfo /home/app/podinfo ./podinfo
 COPY --from=podinfo /home/app/kustomize ./kustomize
+COPY --from=podinfo /usr/local/bin/podcli /usr/local/bin/podcli
 
 RUN chown -R app:app /home/app
 USER app
