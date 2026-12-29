@@ -23,7 +23,7 @@ name_prefix        = "csp-lab-eks"
 kubernetes_version = "1.37"
 
 cluster_endpoint_public_access_cidrs = [
-  "84.71.70.154/32",
+  "84.65.109.150/32",
 ]
 
 instance_type = "t3.medium"

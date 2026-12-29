@@ -44,3 +44,18 @@ output "gha_rotate_role_arn" {
   description = "IAM role ARN assumed by GitHub Actions to rotate secrets."
   value       = aws_iam_role.gha_rotate.arn
 }
+
+output "ecr_repository_urls" {
+  description = "ECR repository URLs for each app."
+  value       = { for k, r in aws_ecr_repository.app : k => r.repository_url }
+}
+
+output "gha_ecr_push_role_arn" {
+  description = "IAM role ARN assumed by GitHub Actions to push images to ECR."
+  value       = aws_iam_role.gha_ecr_push.arn
+}
+
+output "sbom_bucket_name" {
+  description = "S3 bucket where image SBOMs are stored."
+  value       = aws_s3_bucket.sbom.bucket
+}

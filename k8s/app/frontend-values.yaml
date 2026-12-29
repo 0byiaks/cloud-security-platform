@@ -5,6 +5,9 @@ resources:
     cpu: 50m
     memory: 64Mi
 
+image:
+  repository:
+
 serviceMonitor:
   enabled: true
 

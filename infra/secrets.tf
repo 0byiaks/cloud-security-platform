@@ -27,6 +27,10 @@ resource "aws_secretsmanager_secret" "app_db" {
   name        = each.value.name
   description = each.value.description
 
+  # Lab only: delete immediately on destroy, so a rebuild can reuse the
+  # same names. Don't use 0 in production.
+  recovery_window_in_days = 0
+
   tags = {
     RotateOnLeak = "true"
   }

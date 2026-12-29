@@ -4,7 +4,9 @@ data "aws_iam_openid_connect_provider" "github" {
   url = "https://token.actions.githubusercontent.com"
 }
 
-data "aws_iam_policy_document" "gha_rotate_trust" {
+# Shared trust policy: only workflows on the main branch of this repo can
+# assume the GitHub Actions roles below.
+data "aws_iam_policy_document" "gha_main_trust" {
   statement {
     actions = ["sts:AssumeRoleWithWebIdentity"]
 
@@ -30,7 +32,7 @@ data "aws_iam_policy_document" "gha_rotate_trust" {
 resource "aws_iam_role" "gha_rotate" {
   name                 = "${local.name_prefix}-gha-rotate-role"
   description          = "Assumed by GitHub Actions to trigger secret rotation. Cannot read secret values."
-  assume_role_policy   = data.aws_iam_policy_document.gha_rotate_trust.json
+  assume_role_policy   = data.aws_iam_policy_document.gha_main_trust.json
   max_session_duration = 3600
 }
 
@@ -84,4 +86,53 @@ resource "aws_iam_role_policy" "gha_rotate" {
   name   = "${local.name_prefix}-gha-rotate-only"
   role   = aws_iam_role.gha_rotate.id
   policy = data.aws_iam_policy_document.gha_rotate.json
+}
+
+# ---------------------------------------------------------------------------
+# ECR push role: lets CI build and push images to the app repositories.
+# Separate from the rotate role so each role has a single job.
+# ---------------------------------------------------------------------------
+
+resource "aws_iam_role" "gha_ecr_push" {
+  name                 = "${local.name_prefix}-gha-ecr-push-role"
+  description          = "Assumed by GitHub Actions to push images to the app ECR repositories."
+  assume_role_policy   = data.aws_iam_policy_document.gha_main_trust.json
+  max_session_duration = 3600
+}
+
+data "aws_iam_policy_document" "gha_ecr_push" {
+  # Needed for `docker login`. It does not support resource-level
+  # permissions, so it needs "*".
+  statement {
+    sid       = "EcrLogin"
+    actions   = ["ecr:GetAuthorizationToken"]
+    resources = ["*"]
+  }
+
+  # Push images to the three app repositories only.
+  statement {
+    sid = "PushToAppRepos"
+    actions = [
+      "ecr:BatchCheckLayerAvailability",
+      "ecr:InitiateLayerUpload",
+      "ecr:UploadLayerPart",
+      "ecr:CompleteLayerUpload",
+      "ecr:PutImage",
+      "ecr:BatchGetImage",
+    ]
+    resources = [for r in aws_ecr_repository.app : r.arn]
+  }
+
+  # Upload SBOM files to the SBOM bucket. Write only: no read, list or delete.
+  statement {
+    sid       = "UploadSboms"
+    actions   = ["s3:PutObject"]
+    resources = ["${aws_s3_bucket.sbom.arn}/*"]
+  }
+}
+
+resource "aws_iam_role_policy" "gha_ecr_push" {
+  name   = "${local.name_prefix}-gha-ecr-push-only"
+  role   = aws_iam_role.gha_ecr_push.id
+  policy = data.aws_iam_policy_document.gha_ecr_push.json
 }
