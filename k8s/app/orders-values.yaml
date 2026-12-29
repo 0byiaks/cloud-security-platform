@@ -12,5 +12,9 @@ extraEnvs:
         name: orders-db
         key: DB_PASSWORD
 
+image:
+  repository: 716769866080.dkr.ecr.eu-west-2.amazonaws.com/csp-lab/orders
+  tag: 815b7475d821ab5286be7eb0f8dca29982290391
+  
 serviceMonitor:
   enabled: true
