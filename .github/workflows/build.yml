@@ -64,5 +64,5 @@ jobs:
       - name: Save SBOM to S3
         run: |
           aws s3 cp "sbom-${{ matrix.app }}.json" \
-            "s3://${{ secrets.AWS_S3_BUCKET }}/${{ matrix.app }}/${{ github.sha }}.json"
+            "s3://${{ secrets.SBOM_BUCKET }}/${{ matrix.app }}/${{ github.sha }}.json"
           echo "SBOM saved: ${{ matrix.app }}/${{ github.sha }}.json" >> "$GITHUB_STEP_SUMMARY"
