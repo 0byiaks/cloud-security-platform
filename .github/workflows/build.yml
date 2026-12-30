@@ -77,8 +77,6 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
-        with:
-          ref: main
       
       - name: Set new image tag
         run: |
