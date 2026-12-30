@@ -14,7 +14,7 @@ extraEnvs:
 
 image:
   repository: 716769866080.dkr.ecr.eu-west-2.amazonaws.com/csp-lab/payments
-  tag: 815b7475d821ab5286be7eb0f8dca29982290391
+  tag: 37ce0ddb86622d047f1a724f516ac37c5409e966
 
 serviceMonitor:
   enabled: true
