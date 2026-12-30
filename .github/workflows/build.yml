@@ -66,3 +66,30 @@ jobs:
           aws s3 cp "sbom-${{ matrix.app }}.json" \
             "s3://${{ secrets.SBOM_BUCKET }}/${{ matrix.app }}/${{ github.sha }}.json"
           echo "SBOM saved: ${{ matrix.app }}/${{ github.sha }}.json" >> "$GITHUB_STEP_SUMMARY"
+  
+  update-tags:
+    name: Update image tags in Git
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      
+      - name: Set new image tag
+        run: |
+          for app in frontend orders payments; do
+            yq -i '.image.tag = "${{ github.sha }}"' "k8s/app/${app}-values.yaml"
+          done
+          git diff
+      
+      - name: Commit and push 
+        run: |
+          git config user.name "github-actions[bot]"
+          git add k8s/app/*-values.yaml
+          git commit -m "Update image tags to ${{ github.sha }}"
+          git push
