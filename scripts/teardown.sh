@@ -6,13 +6,16 @@ set -euo pipefail
 
 APP_NS="app"
 
-echo "==> 1. Remove demo apps"
-helm uninstall frontend orders payments -n "$APP_NS" || true
+echo "==> 1. Remove demo apps (delete the ArgoCD Applications, which removes the apps too)"
+kubectl delete -f k8s/argocd/ --ignore-not-found --wait=true --timeout=180s || true
+# Leftovers from before ArgoCD, if any
+helm uninstall frontend orders payments -n "$APP_NS" 2>/dev/null || true
 
 echo "==> 2. Remove ExternalSecrets"
 kubectl delete -f k8s/app/external-secrets/ --ignore-not-found || true
 
 echo "==> 3. Remove platform tools"
+helm uninstall argocd -n argocd || true
 helm uninstall reloader -n reloader || true
 helm uninstall external-secrets -n external-secrets || true
 helm uninstall kps -n monitoring || true

@@ -71,6 +71,11 @@ echo "==> 5c. Reloader"
 helm upgrade --install reloader stakater/reloader \
   -n reloader -f k8s/platform/reloader-values.yaml --wait
 
+echo "==> 5d. ArgoCD"
+ARGOCD_VALUES=()
+[ -f k8s/platform/argocd-values.yaml ] && ARGOCD_VALUES=(-f k8s/platform/argocd-values.yaml)
+helm upgrade --install argocd argo/argo-cd -n argocd "${ARGOCD_VALUES[@]}" --wait --timeout 10m
+
 # ---- 6. Pull secrets from AWS into the cluster ----
 echo "==> 6. ClusterSecretStore + ExternalSecrets"
 kubectl apply -f k8s/app/external-secrets.yaml
@@ -78,12 +83,16 @@ kubectl apply -f k8s/app/external-secrets.yaml
 echo "    Waiting for secrets to sync from AWS..."
 kubectl wait --for=condition=Ready externalsecret --all -n "$APP_NS" --timeout=120s
 
-# ---- 7. Demo apps ----
-echo "==> 7. Demo apps"
-for app in frontend orders payments; do
-  helm upgrade --install "$app" podinfo/podinfo \
-    -n "$APP_NS" -f "k8s/app/$app-values.yaml" --wait
+# ---- 7. Hand the apps to ArgoCD ----
+echo "==> 7. ArgoCD Applications"
+kubectl apply -f k8s/argocd/
+
+echo "    Waiting for ArgoCD to sync the apps and report them Healthy..."
+for app in "${APPS[@]}"; do
+  kubectl wait application "$app" -n argocd \
+    --for=jsonpath='{.status.health.status}'=Healthy --timeout=600s
 done
+
 
 # ---- 8. Summary ----
 END=$(date -u +%s)
